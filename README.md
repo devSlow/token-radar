@@ -28,7 +28,7 @@ implied = round( tvl_usd
 The board ranks every protocol that passes the watchlist's own token-launch-candidate
 test — pre-token, not a bridge, wrapped, staked or exchange product, not a versioned
 pool — at any TVL. Snapshot 2026-11-14: 758 protocols, 40 on the watchlist, **198 rows
-scored (158 below the $50M floor)**, 24 live-token protocols set aside. No protocol
+scored (138 below the $50M floor)**, 24 live-token protocols set aside. No protocol
 name is ever special-cased.
 
 ## The dashboard
