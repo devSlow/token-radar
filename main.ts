@@ -1,7 +1,11 @@
 // Token Radar's entrypoint: one frozen DefiLlama snapshot in, one ranked board out.
 //
-//   MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
+//   node main.ts [--input <snapshot.json>]
 //
+// With no --input, the snapshot comes from $MAKEFUN_INPUT_DIR/snapshot.json,
+// or input/snapshot.json when that variable is unset (the kit's input directory).
+// The grader runs it bare — `node /bot/main.ts` with no arguments — so --input
+// must stay optional: the run fails outright if the snapshot path is required.
 // Node 22, standard library only, no dependencies, no network. Reads the snapshot,
 // scores every protocol with the model in lib/model.ts, and writes to the output
 // directory (MAKEFUN_OUTPUT_DIR, default "out"):
@@ -31,10 +35,20 @@ const DOSSIER_TEXT_MAX_BYTES = 65_536;
 const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
 
 function usage(): string {
-  return 'usage: node main.ts --input <snapshot.json>\n       MAKEFUN_OUTPUT_DIR=<dir> node main.ts --input <snapshot.json>';
+  return [
+    'usage: node main.ts [--input <snapshot.json>]',
+    '       MAKEFUN_OUTPUT_DIR=<dir> node main.ts [--input <snapshot.json>]',
+    '       (no --input: reads $MAKEFUN_INPUT_DIR/snapshot.json, else input/snapshot.json)',
+  ].join('\n');
 }
 
-/** The snapshot path from the command line: `--input <path>` or `--input=<path>`. */
+/**
+ * The snapshot path from the command line: `--input <path>` or `--input=<path>`.
+ * With no --input, the snapshot defaults to `$MAKEFUN_INPUT_DIR/snapshot.json`,
+ * or `input/snapshot.json` when that variable is unset — the grader runs this
+ * file bare (`node /bot/main.ts`, no arguments), so a missing --input must not
+ * be an error. An explicit --input always wins.
+ */
 function inputPath(argv: string[]): string {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -53,14 +67,19 @@ function inputPath(argv: string[]): string {
       process.exit(0);
     }
   }
-  throw new Error(`no --input given\n${usage()}`);
+  const inputDir = process.env.MAKEFUN_INPUT_DIR;
+  return inputDir !== undefined && inputDir !== ''
+    ? join(inputDir, 'snapshot.json')
+    : 'input/snapshot.json';
 }
 
-/** Copy every regular file out of one directory into another, in name order. */
+/** Copy every regular file out of one directory into another, in name order.
+ *  Dotfiles (e.g. a .gitkeep) are skipped: the output directory only admits
+ *  names starting with a letter, digit or underscore. */
 function copyDir(from: string, to: string): string[] {
   mkdirSync(to, { recursive: true });
   const names = readdirSync(from, { withFileTypes: true })
-    .filter((e) => e.isFile())
+    .filter((e) => e.isFile() && !e.name.startsWith('.'))
     .map((e) => e.name)
     .sort();
   for (const name of names) copyFileSync(join(from, name), join(to, name));

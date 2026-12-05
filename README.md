@@ -42,8 +42,8 @@ implied value from the snapshot figures and checks it against `board.json`.
 ## Run it
 
 ```sh
-mkdir -p out
 MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
+# or bare: reads $MAKEFUN_INPUT_DIR/snapshot.json (input/snapshot.json if unset)
 ```
 
 Node 22, standard library only. Writes `board.json`, `data.js`, `dashboard/`,
